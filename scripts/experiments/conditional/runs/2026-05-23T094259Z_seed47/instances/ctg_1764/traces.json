@@ -1,0 +1,14 @@
+[
+  {
+    "name": "No conditionals",
+    "tasks": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4"
+    ],
+    "probability": 1.0,
+    "conditional_edges": []
+  }
+]

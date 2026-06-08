@@ -1,0 +1,56 @@
+[
+  {
+    "name": "Trace: 2",
+    "tasks": [
+      "0",
+      "13",
+      "2",
+      "7",
+      "8",
+      "9"
+    ],
+    "probability": 0.531594,
+    "conditional_edges": [
+      [
+        "0",
+        "2"
+      ]
+    ]
+  },
+  {
+    "name": "Trace: 1",
+    "tasks": [
+      "0",
+      "1",
+      "13",
+      "4",
+      "5",
+      "6"
+    ],
+    "probability": 0.265086,
+    "conditional_edges": [
+      [
+        "0",
+        "1"
+      ]
+    ]
+  },
+  {
+    "name": "Trace: 3",
+    "tasks": [
+      "0",
+      "10",
+      "11",
+      "12",
+      "13",
+      "3"
+    ],
+    "probability": 0.20332,
+    "conditional_edges": [
+      [
+        "0",
+        "3"
+      ]
+    ]
+  }
+]

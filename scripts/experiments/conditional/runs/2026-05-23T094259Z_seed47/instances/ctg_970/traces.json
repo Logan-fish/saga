@@ -1,0 +1,82 @@
+[
+  {
+    "name": "Trace: 2-5",
+    "tasks": [
+      "0",
+      "2",
+      "5",
+      "7"
+    ],
+    "probability": 0.166422,
+    "conditional_edges": [
+      [
+        "0",
+        "2"
+      ],
+      [
+        "2",
+        "5"
+      ]
+    ]
+  },
+  {
+    "name": "Trace: 2-6",
+    "tasks": [
+      "0",
+      "2",
+      "6",
+      "7"
+    ],
+    "probability": 0.477729,
+    "conditional_edges": [
+      [
+        "0",
+        "2"
+      ],
+      [
+        "2",
+        "6"
+      ]
+    ]
+  },
+  {
+    "name": "Trace: 1-4",
+    "tasks": [
+      "0",
+      "1",
+      "4",
+      "7"
+    ],
+    "probability": 0.151716,
+    "conditional_edges": [
+      [
+        "0",
+        "1"
+      ],
+      [
+        "1",
+        "4"
+      ]
+    ]
+  },
+  {
+    "name": "Trace: 1-3",
+    "tasks": [
+      "0",
+      "1",
+      "3",
+      "7"
+    ],
+    "probability": 0.204132,
+    "conditional_edges": [
+      [
+        "0",
+        "1"
+      ],
+      [
+        "1",
+        "3"
+      ]
+    ]
+  }
+]

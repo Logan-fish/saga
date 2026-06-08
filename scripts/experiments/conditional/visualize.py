@@ -14,6 +14,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import List
 
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -146,27 +148,24 @@ def plot_ratio_by_network_boxplot(df: pd.DataFrame, out_dir: Path) -> None:
 
 
 def plot_gap_by_ctg(df: pd.DataFrame, out_dir: Path) -> None:
-    """Bar chart: trace_gap per trace, grouped by CTG and colored by heuristic."""
-    fig, ax = plt.subplots(figsize=(14, 5))
-    df_sorted = df.sort_values(["ctg_id", "trace"])
-    labels = [f"ctg{row.ctg_id}:{row.trace}" for _, row in df_sorted.iterrows()]
+    """Box plot: trace_gap distribution per heuristic (aggregated when data is large)."""
+    from matplotlib.patches import Patch
 
+    fig, ax = plt.subplots(figsize=(12, 5))
     heuristics = sorted(df["heuristic"].unique())
-    colors = dict(zip(heuristics, plt.cm.tab10(np.linspace(0, 1, len(heuristics)))))
-    bar_colors = [colors[h] for h in df_sorted["heuristic"]]
+    data = [df[df["heuristic"] == h]["trace_gap"].dropna() for h in heuristics]
 
-    ax.bar(range(len(df_sorted)), df_sorted["trace_gap"], color=bar_colors, edgecolor="black", linewidth=0.3)
-    ax.set_xticks(range(len(labels)))
-    ax.set_xticklabels(labels, rotation=90, fontsize=6)
+    bp = ax.boxplot(data, tick_labels=heuristics, patch_artist=True)
+    colors = plt.cm.tab10(np.linspace(0, 1, len(heuristics)))
+    for patch, color in zip(bp["boxes"], colors):
+        patch.set_facecolor(color)
+        patch.set_alpha(0.6)
+
     ax.axhline(y=0, color="red", linestyle="--", alpha=0.4)
     ax.set_ylabel("Gap (CTG - Standalone)")
-    ax.set_title("Trace Gap per Trace")
-
-    from matplotlib.patches import Patch
-    legend_handles = [Patch(facecolor=colors[h], label=h) for h in heuristics]
-    ax.legend(handles=legend_handles)
+    ax.set_title("Trace Gap Distribution by Heuristic")
     fig.tight_layout()
-    fig.savefig(out_dir / "gap_by_trace.pdf")
+    fig.savefig(out_dir / "gap_by_heuristic_boxplot.pdf")
     plt.close(fig)
 
 
@@ -222,46 +221,25 @@ def _compute_weighted_ratio(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def plot_stacked_weighted_contributions(df: pd.DataFrame, out_dir: Path) -> None:
-    """Stacked bar per (heuristic, network, CTG) showing each trace's
-    weighted contribution to the expected ratio. Total height = expected ratio.
+    """Box plot of per-trace weighted contributions, grouped by heuristic.
+    Shows spread of individual trace impacts on expected ratio.
     """
     df = _compute_weighted_ratio(df)
-    groups = df.groupby(["heuristic", "network", "ctg_id"])
 
-    fig, ax = plt.subplots(figsize=(max(10, len(groups) * 1.5), 6))
-    xlabels = []
-    x_pos = 0
-    cmap = plt.cm.Set2
+    fig, ax = plt.subplots(figsize=(10, 5))
+    heuristics = sorted(df["heuristic"].unique())
+    data = [df[df["heuristic"] == h]["weighted_contribution"].dropna() for h in heuristics]
 
-    for (heur, net, cid), grp in sorted(groups):
-        grp = grp.sort_values("weighted_contribution", ascending=False)
-        bottom = 0.0
-        for idx, (_, row) in enumerate(grp.iterrows()):
-            color = cmap(idx / max(len(grp) - 1, 1))
-            ax.bar(
-                x_pos, row["weighted_contribution"], bottom=bottom,
-                color=color, edgecolor="black", linewidth=0.3, width=0.7,
-            )
-            if row["weighted_contribution"] > 0.02:
-                label_y = bottom + row["weighted_contribution"] / 2
-                ax.text(
-                    x_pos, label_y,
-                    f"{row['trace']}\n({row['trace_probability']:.0%})",
-                    ha="center", va="center", fontsize=6,
-                )
-            bottom += row["weighted_contribution"]
+    bp = ax.boxplot(data, tick_labels=heuristics, patch_artist=True)
+    colors = plt.cm.tab10(np.linspace(0, 1, len(heuristics)))
+    for patch, color in zip(bp["boxes"], colors):
+        patch.set_facecolor(color)
+        patch.set_alpha(0.6)
 
-        xlabels.append(f"{heur}\n{net}\nctg{cid}")
-        x_pos += 1
-
-    ax.axhline(y=1.0, color="red", linestyle="--", alpha=0.5, label="ratio = 1.0")
-    ax.set_xticks(range(len(xlabels)))
-    ax.set_xticklabels(xlabels, fontsize=7)
-    ax.set_ylabel("Cumulative weighted ratio")
-    ax.set_title("Expected Ratio Breakdown: Weighted Contribution per Trace")
-    ax.legend()
+    ax.set_ylabel("Weighted contribution (ratio × probability)")
+    ax.set_title("Per-Trace Weighted Contribution by Heuristic")
     fig.tight_layout()
-    fig.savefig(out_dir / "stacked_weighted_contributions.pdf")
+    fig.savefig(out_dir / "weighted_contributions_boxplot.pdf")
     plt.close(fig)
 
 
@@ -296,84 +274,65 @@ def plot_bubble_probability_ratio(df: pd.DataFrame, out_dir: Path) -> None:
 
 
 def plot_expected_vs_mean_ratio(df: pd.DataFrame, summary: pd.DataFrame, out_dir: Path) -> None:
-    """Paired dot plot: expected_ratio vs mean_ratio per CTG.
-    Lines connecting them show how probability weighting shifts the conclusion.
+    """Scatter: expected_ratio vs mean_ratio per CTG, colored by heuristic.
+    Shows how probability weighting shifts the conclusion vs naive averaging.
     """
     if summary.empty:
         return
 
-    fig, ax = plt.subplots(figsize=(12, 6))
+    fig, ax = plt.subplots(figsize=(8, 8))
     heuristics = sorted(summary["heuristic"].unique())
-    colors = dict(zip(heuristics, plt.cm.tab10(np.linspace(0, 1, len(heuristics)))))
+    colors = plt.cm.tab10(np.linspace(0, 1, len(heuristics)))
 
-    x_pos = 0
-    xlabels = []
-    xticks = []
+    for heur, color in zip(heuristics, colors):
+        sub = summary[summary["heuristic"] == heur]
+        ax.scatter(
+            sub["mean_ratio"], sub["expected_ratio"],
+            label=heur, alpha=0.4, color=color, edgecolors="black", linewidths=0.2, s=20,
+        )
 
-    for _, row in summary.sort_values(["heuristic", "network", "ctg_id"]).iterrows():
-        c = colors[row["heuristic"]]
-        exp = row["expected_ratio"]
-        mean = row["mean_ratio"]
-
-        ax.plot([x_pos, x_pos], [exp, mean], color="grey", linewidth=1, zorder=1)
-        ax.scatter(x_pos, exp, color=c, marker="o", s=80, zorder=2, edgecolors="black", linewidths=0.5)
-        ax.scatter(x_pos, mean, color=c, marker="s", s=80, zorder=2, edgecolors="black", linewidths=0.5)
-
-        xlabels.append(f"{row['heuristic']}\n{row['network']}\nctg{row['ctg_id']}")
-        xticks.append(x_pos)
-        x_pos += 1
-
-    ax.axhline(y=1.0, color="red", linestyle="--", alpha=0.4)
-    ax.set_xticks(xticks)
-    ax.set_xticklabels(xlabels, fontsize=7)
-    ax.set_ylabel("Ratio (online / offline)")
-    ax.set_title("Expected Ratio (circle) vs Mean Ratio (square) per CTG")
-
-    from matplotlib.lines import Line2D
-    legend_items = [
-        Line2D([0], [0], marker="o", color="grey", markerfacecolor="grey", label="Expected (prob-weighted)"),
-        Line2D([0], [0], marker="s", color="grey", markerfacecolor="grey", label="Mean (unweighted)"),
+    lims = [
+        min(summary["mean_ratio"].min(), summary["expected_ratio"].min()) * 0.95,
+        max(summary["mean_ratio"].max(), summary["expected_ratio"].max()) * 1.05,
     ]
-    ax.legend(handles=legend_items)
+    ax.plot(lims, lims, "k--", alpha=0.4, label="y = x")
+    ax.set_xlim(lims)
+    ax.set_ylim(lims)
+    ax.set_xlabel("Mean ratio (unweighted)")
+    ax.set_ylabel("Expected ratio (prob-weighted)")
+    ax.set_title("Expected vs Mean Ratio per CTG")
+    ax.legend()
     fig.tight_layout()
     fig.savefig(out_dir / "expected_vs_mean_ratio.pdf")
     plt.close(fig)
 
 
 def plot_cumulative_expected_value(df: pd.DataFrame, out_dir: Path) -> None:
-    """CDF-style plot: for each (heuristic, network, CTG), sort traces from
-    worst to best ratio, plot cumulative sum of weighted_ratio. Shows how
-    quickly the expected value accumulates.
+    """Histogram of expected ratios (sum of weighted_contribution per CTG)
+    by heuristic. Shows how expected values are distributed across CTG instances.
     """
     df = _compute_weighted_ratio(df)
-    df["ratio"] = df["trace_ctg_makespan"] / df["trace_standalone_makespan"].clip(lower=1e-9)
-    groups = df.groupby(["heuristic", "network", "ctg_id"])
+    ev_per_ctg = (
+        df.groupby(["heuristic", "network", "ctg_id"])["weighted_contribution"]
+        .sum()
+        .reset_index()
+        .rename(columns={"weighted_contribution": "expected_ratio"})
+    )
 
-    fig, ax = plt.subplots(figsize=(10, 6))
-    cmap = plt.cm.tab10
-    line_idx = 0
+    fig, ax = plt.subplots(figsize=(10, 5))
+    heuristics = sorted(ev_per_ctg["heuristic"].unique())
 
-    for (heur, net, cid), grp in sorted(groups):
-        grp_sorted = grp.sort_values("ratio", ascending=False)
-        cumulative = grp_sorted["weighted_contribution"].cumsum().values
-        trace_labels = grp_sorted["trace"].values
-        x = np.arange(1, len(cumulative) + 1)
+    for heur in heuristics:
+        sub = ev_per_ctg[ev_per_ctg["heuristic"] == heur]
+        ax.hist(sub["expected_ratio"], bins=25, alpha=0.5, label=heur, edgecolor="black")
 
-        color = cmap(line_idx / max(len(groups) - 1, 1))
-        ax.plot(x, cumulative, marker="o", label=f"{heur} {net} ctg{cid}", color=color)
-
-        for xi, yi, lbl in zip(x, cumulative, trace_labels):
-            ax.annotate(lbl, (xi, yi), fontsize=5, rotation=30, ha="left", va="bottom")
-
-        line_idx += 1
-
-    ax.axhline(y=1.0, color="red", linestyle="--", alpha=0.4, label="ratio = 1.0")
-    ax.set_xlabel("Trace index (sorted worst → best ratio)")
-    ax.set_ylabel("Cumulative weighted ratio")
-    ax.set_title("Cumulative Expected Value Build-up per CTG")
-    ax.legend(fontsize=7, loc="best")
+    ax.axvline(x=1.0, color="red", linestyle="--", alpha=0.6, label="ratio = 1.0")
+    ax.set_xlabel("Expected ratio (sum of weighted contributions)")
+    ax.set_ylabel("Count (CTG instances)")
+    ax.set_title("Distribution of Expected Ratio by Heuristic")
+    ax.legend()
     fig.tight_layout()
-    fig.savefig(out_dir / "cumulative_expected_value.pdf")
+    fig.savefig(out_dir / "expected_ratio_distribution.pdf")
     plt.close(fig)
 
 
@@ -397,65 +356,50 @@ def generate_expected_value_charts(
 # ---------------------------------------------------------------------------
 
 def plot_expected_ratio_by_ctg(df: pd.DataFrame, out_dir: Path) -> None:
-    """Bar chart: expected_ratio per CTG, grouped by heuristic."""
-    fig, ax = plt.subplots(figsize=(12, 5))
-    heuristics = sorted(df["heuristic"].unique())
-    ctg_ids = sorted(df["ctg_id"].unique())
+    """Box plot: expected_ratio distribution per heuristic, faceted by network."""
     networks = sorted(df["network"].unique())
+    heuristics = sorted(df["heuristic"].unique())
+    n_nets = len(networks)
 
-    x = np.arange(len(ctg_ids) * len(networks))
-    width = 0.8 / max(len(heuristics), 1)
-    xlabels = []
+    fig, axes = plt.subplots(1, n_nets, figsize=(5 * n_nets, 5), squeeze=False)
+    colors = plt.cm.tab10(np.linspace(0, 1, len(heuristics)))
 
-    for i, heur in enumerate(heuristics):
-        vals = []
-        for net in networks:
-            for ctg_id in ctg_ids:
-                row = df[(df["heuristic"] == heur) & (df["network"] == net) & (df["ctg_id"] == ctg_id)]
-                vals.append(row["expected_ratio"].values[0] if len(row) else 0)
-                if i == 0:
-                    xlabels.append(f"{net}\nctg{ctg_id}")
-        ax.bar(x + i * width, vals, width, label=heur, edgecolor="black", linewidth=0.3)
+    for col, net in enumerate(networks):
+        ax = axes[0, col]
+        sub = df[df["network"] == net]
+        data = [sub[sub["heuristic"] == h]["expected_ratio"].dropna() for h in heuristics]
+        bp = ax.boxplot(data, tick_labels=heuristics, patch_artist=True)
+        for patch, color in zip(bp["boxes"], colors):
+            patch.set_facecolor(color)
+            patch.set_alpha(0.6)
+        ax.axhline(y=1.0, color="red", linestyle="--", alpha=0.5)
+        ax.set_title(f"Network: {net}")
+        ax.set_ylabel("Expected ratio (online/offline)")
 
-    ax.axhline(y=1.0, color="red", linestyle="--", alpha=0.5, label="ratio = 1.0")
-    ax.set_xticks(x + width * (len(heuristics) - 1) / 2)
-    ax.set_xticklabels(xlabels, fontsize=8)
-    ax.set_ylabel("Expected ratio (online/offline)")
-    ax.set_title("Expected Makespan Ratio per CTG")
-    ax.legend()
+    fig.suptitle("Expected Ratio by Heuristic per Network")
     fig.tight_layout()
     fig.savefig(out_dir / "expected_ratio_by_ctg.pdf")
     plt.close(fig)
 
 
 def plot_expected_makespan_comparison(df: pd.DataFrame, out_dir: Path) -> None:
-    """Grouped bars: expected online vs offline makespan side by side per CTG."""
-    fig, ax = plt.subplots(figsize=(12, 5))
-    ctg_ids = sorted(df["ctg_id"].unique())
-    networks = sorted(df["network"].unique())
-    heuristics = sorted(df["heuristic"].unique())
+    """Grouped bars: mean expected online vs offline makespan per (heuristic, network)."""
+    agg = df.groupby(["heuristic", "network"]).agg(
+        online=("expected_online_makespan", "mean"),
+        offline=("expected_offline_makespan", "mean"),
+    ).reset_index()
 
-    group_labels = []
-    online_vals = []
-    offline_vals = []
-
-    for heur in heuristics:
-        for net in networks:
-            for ctg_id in ctg_ids:
-                row = df[(df["heuristic"] == heur) & (df["network"] == net) & (df["ctg_id"] == ctg_id)]
-                if len(row):
-                    online_vals.append(row["expected_online_makespan"].values[0])
-                    offline_vals.append(row["expected_offline_makespan"].values[0])
-                    group_labels.append(f"{heur}\n{net}\nctg{ctg_id}")
-
-    x = np.arange(len(group_labels))
+    groups = [f"{row.heuristic}\n{row.network}" for _, row in agg.iterrows()]
+    x = np.arange(len(groups))
     w = 0.35
-    ax.bar(x - w / 2, online_vals, w, label="Expected Online (CTG)", edgecolor="black", linewidth=0.3)
-    ax.bar(x + w / 2, offline_vals, w, label="Expected Offline (Standalone)", edgecolor="black", linewidth=0.3)
+
+    fig, ax = plt.subplots(figsize=(max(10, len(groups) * 0.8), 5))
+    ax.bar(x - w / 2, agg["online"], w, label="Expected Online (CTG)", edgecolor="black", linewidth=0.3)
+    ax.bar(x + w / 2, agg["offline"], w, label="Expected Offline (Standalone)", edgecolor="black", linewidth=0.3)
     ax.set_xticks(x)
-    ax.set_xticklabels(group_labels, fontsize=7)
-    ax.set_ylabel("Expected makespan")
-    ax.set_title("Expected Online vs Offline Makespan")
+    ax.set_xticklabels(groups, fontsize=8)
+    ax.set_ylabel("Mean expected makespan")
+    ax.set_title("Mean Expected Online vs Offline Makespan")
     ax.legend()
     fig.tight_layout()
     fig.savefig(out_dir / "expected_makespan_comparison.pdf")
@@ -463,66 +407,144 @@ def plot_expected_makespan_comparison(df: pd.DataFrame, out_dir: Path) -> None:
 
 
 def plot_mean_gap_by_ctg(df: pd.DataFrame, out_dir: Path) -> None:
-    """Bar chart: mean gap per CTG grouped by heuristic."""
-    fig, ax = plt.subplots(figsize=(12, 5))
-    heuristics = sorted(df["heuristic"].unique())
-    ctg_ids = sorted(df["ctg_id"].unique())
+    """Box plot: mean_gap distribution per heuristic, faceted by network."""
     networks = sorted(df["network"].unique())
+    heuristics = sorted(df["heuristic"].unique())
+    n_nets = len(networks)
 
-    x = np.arange(len(ctg_ids) * len(networks))
-    width = 0.8 / max(len(heuristics), 1)
-    xlabels = []
+    fig, axes = plt.subplots(1, n_nets, figsize=(5 * n_nets, 5), squeeze=False)
+    colors = plt.cm.tab10(np.linspace(0, 1, len(heuristics)))
 
-    for i, heur in enumerate(heuristics):
-        vals = []
-        for net in networks:
-            for ctg_id in ctg_ids:
-                row = df[(df["heuristic"] == heur) & (df["network"] == net) & (df["ctg_id"] == ctg_id)]
-                vals.append(row["mean_gap"].values[0] if len(row) else 0)
-                if i == 0:
-                    xlabels.append(f"{net}\nctg{ctg_id}")
-        ax.bar(x + i * width, vals, width, label=heur, edgecolor="black", linewidth=0.3)
+    for col, net in enumerate(networks):
+        ax = axes[0, col]
+        sub = df[df["network"] == net]
+        data = [sub[sub["heuristic"] == h]["mean_gap"].dropna() for h in heuristics]
+        bp = ax.boxplot(data, tick_labels=heuristics, patch_artist=True)
+        for patch, color in zip(bp["boxes"], colors):
+            patch.set_facecolor(color)
+            patch.set_alpha(0.6)
+        ax.axhline(y=0, color="red", linestyle="--", alpha=0.4)
+        ax.set_title(f"Network: {net}")
+        ax.set_ylabel("Mean gap (CTG - Standalone)")
 
-    ax.axhline(y=0, color="red", linestyle="--", alpha=0.4)
-    ax.set_xticks(x + width * (len(heuristics) - 1) / 2)
-    ax.set_xticklabels(xlabels, fontsize=8)
-    ax.set_ylabel("Mean gap (CTG - Standalone)")
-    ax.set_title("Mean Trace Gap per CTG")
-    ax.legend()
+    fig.suptitle("Mean Gap by Heuristic per Network")
     fig.tight_layout()
     fig.savefig(out_dir / "mean_gap_by_ctg.pdf")
     plt.close(fig)
 
 
 def plot_expected_ratio_heatmap(df: pd.DataFrame, out_dir: Path) -> None:
-    """Heatmap: heuristic x (network, ctg_id) with expected_ratio as color."""
+    """Heatmap: heuristic × network with mean expected_ratio as color."""
     heuristics = sorted(df["heuristic"].unique())
-    combos = sorted(df[["network", "ctg_id"]].drop_duplicates().itertuples(index=False))
-    combo_labels = [f"{net} ctg{cid}" for net, cid in combos]
+    networks = sorted(df["network"].unique())
 
-    matrix = np.full((len(heuristics), len(combos)), np.nan)
+    matrix = np.full((len(heuristics), len(networks)), np.nan)
     for i, heur in enumerate(heuristics):
-        for j, (net, cid) in enumerate(combos):
-            row = df[(df["heuristic"] == heur) & (df["network"] == net) & (df["ctg_id"] == cid)]
-            if len(row):
-                matrix[i, j] = row["expected_ratio"].values[0]
+        for j, net in enumerate(networks):
+            sub = df[(df["heuristic"] == heur) & (df["network"] == net)]
+            if len(sub):
+                matrix[i, j] = sub["expected_ratio"].mean()
 
-    fig, ax = plt.subplots(figsize=(max(8, len(combos) * 1.5), max(4, len(heuristics) * 0.8)))
+    fig, ax = plt.subplots(figsize=(max(6, len(networks) * 2), max(4, len(heuristics) * 0.8)))
     im = ax.imshow(matrix, aspect="auto", cmap="RdYlGn_r", vmin=0.8, vmax=1.5)
-    ax.set_xticks(range(len(combo_labels)))
-    ax.set_xticklabels(combo_labels, fontsize=8, rotation=45, ha="right")
+    ax.set_xticks(range(len(networks)))
+    ax.set_xticklabels(networks, fontsize=10)
     ax.set_yticks(range(len(heuristics)))
     ax.set_yticklabels(heuristics)
 
     for i in range(len(heuristics)):
-        for j in range(len(combos)):
+        for j in range(len(networks)):
             if not np.isnan(matrix[i, j]):
-                ax.text(j, i, f"{matrix[i, j]:.3f}", ha="center", va="center", fontsize=9)
+                ax.text(j, i, f"{matrix[i, j]:.4f}", ha="center", va="center", fontsize=10)
 
-    fig.colorbar(im, ax=ax, label="Expected ratio (online/offline)")
-    ax.set_title("Expected Ratio Heatmap: Heuristic × (Network, CTG)")
+    fig.colorbar(im, ax=ax, label="Mean expected ratio (online/offline)")
+    ax.set_title("Mean Expected Ratio: Heuristic × Network")
     fig.tight_layout()
     fig.savefig(out_dir / "expected_ratio_heatmap.pdf")
+    plt.close(fig)
+
+
+def plot_expected_makespan_distribution(df: pd.DataFrame, out_dir: Path) -> None:
+    """Box plot of expected_online_makespan distribution per heuristic,
+    faceted by network. Shows spread and outliers, not just the mean.
+    """
+    networks = sorted(df["network"].unique())
+    heuristics = sorted(df["heuristic"].unique())
+    n_nets = len(networks)
+
+    fig, axes = plt.subplots(1, n_nets, figsize=(5 * n_nets, 5), squeeze=False)
+    colors = plt.cm.tab10(np.linspace(0, 1, len(heuristics)))
+
+    for col, net in enumerate(networks):
+        ax = axes[0, col]
+        sub = df[df["network"] == net]
+        data = [sub[sub["heuristic"] == h]["expected_online_makespan"].dropna() for h in heuristics]
+        bp = ax.boxplot(data, tick_labels=heuristics, patch_artist=True, showfliers=False)
+        for patch, color in zip(bp["boxes"], colors):
+            patch.set_facecolor(color)
+            patch.set_alpha(0.6)
+        ax.set_title(f"Network: {net}")
+        ax.set_ylabel("Expected online makespan")
+
+    fig.suptitle("Expected Online Makespan Distribution by Heuristic per Network")
+    fig.tight_layout()
+    fig.savefig(out_dir / "expected_makespan_distribution.pdf")
+    plt.close(fig)
+
+
+def plot_win_rates(df: pd.DataFrame, out_dir: Path) -> None:
+    """Strict win rate: a heuristic only "wins" a CTG if it is the *sole*
+    minimum (no ties).  This excludes the many CTGs where all heuristics
+    produce identical makespans, exposing real differentiation.
+    A subtitle reports how many CTGs were excluded due to ties.
+    """
+    networks = sorted(df["network"].unique())
+    heuristics = sorted(df["heuristic"].unique())
+    n_nets = len(networks)
+
+    fig, axes = plt.subplots(1, n_nets, figsize=(5 * n_nets, 5), squeeze=False)
+    colors = plt.cm.tab10(np.linspace(0, 1, len(heuristics)))
+
+    for col, net in enumerate(networks):
+        ax = axes[0, col]
+        sub = df[df["network"] == net]
+
+        pivoted = sub.pivot_table(
+            index="ctg_id", columns="heuristic", values="expected_online_makespan"
+        )
+        if pivoted.empty:
+            continue
+
+        total = len(pivoted)
+        row_min = pivoted.min(axis=1)
+        is_winner = pivoted.eq(row_min, axis=0)
+        n_winners_per_row = is_winner.sum(axis=1)
+
+        sole_winner_rows = n_winners_per_row == 1
+        strict_wins = is_winner[sole_winner_rows].sum(axis=0)
+        n_strict = sole_winner_rows.sum()
+        n_tied = total - n_strict
+
+        win_pct = (strict_wins / max(n_strict, 1)) * 100
+        ordered = [win_pct.get(h, 0.0) for h in heuristics]
+        bars = ax.bar(heuristics, ordered, color=colors, edgecolor="black", linewidth=0.3)
+        for bar, val in zip(bars, ordered):
+            ax.text(
+                bar.get_x() + bar.get_width() / 2, bar.get_height() + 0.5,
+                f"{val:.1f}%", ha="center", va="bottom", fontsize=9,
+            )
+
+        ax.set_ylim(0, max(ordered + [10]) * 1.2)
+        ax.set_title(
+            f"Network: {net}\n"
+            f"{n_strict} strict winners / {total} CTGs "
+            f"({100*n_tied/total:.0f}% tied, excluded)"
+        )
+        ax.set_ylabel("Strict win rate (% of differentiated CTGs)")
+
+    fig.suptitle("Strict Heuristic Win Rates (excludes CTGs where heuristics tied)")
+    fig.tight_layout()
+    fig.savefig(out_dir / "win_rates.pdf")
     plt.close(fig)
 
 
@@ -554,6 +576,8 @@ def generate_ctg_charts(df: pd.DataFrame, out_dir: Path) -> None:
 
     plot_expected_ratio_by_ctg(df, out_dir)
     plot_expected_makespan_comparison(df, out_dir)
+    plot_expected_makespan_distribution(df, out_dir)
+    plot_win_rates(df, out_dir)
     plot_mean_gap_by_ctg(df, out_dir)
     plot_expected_ratio_heatmap(df, out_dir)
     plot_expected_ratio_by_heuristic_boxplot(df, out_dir)

@@ -1,0 +1,140 @@
+[
+  {
+    "name": "Trace: 2-7",
+    "tasks": [
+      "0",
+      "13",
+      "2",
+      "7"
+    ],
+    "probability": 0.064878,
+    "conditional_edges": [
+      [
+        "0",
+        "2"
+      ],
+      [
+        "2",
+        "7"
+      ]
+    ]
+  },
+  {
+    "name": "Trace: 2-9",
+    "tasks": [
+      "0",
+      "13",
+      "2",
+      "9"
+    ],
+    "probability": 0.17413,
+    "conditional_edges": [
+      [
+        "0",
+        "2"
+      ],
+      [
+        "2",
+        "9"
+      ]
+    ]
+  },
+  {
+    "name": "Trace: 2-8",
+    "tasks": [
+      "0",
+      "13",
+      "2",
+      "8"
+    ],
+    "probability": 0.072939,
+    "conditional_edges": [
+      [
+        "0",
+        "2"
+      ],
+      [
+        "2",
+        "8"
+      ]
+    ]
+  },
+  {
+    "name": "Trace: 1",
+    "tasks": [
+      "0",
+      "1",
+      "13",
+      "4",
+      "5",
+      "6"
+    ],
+    "probability": 0.182751,
+    "conditional_edges": [
+      [
+        "0",
+        "1"
+      ]
+    ]
+  },
+  {
+    "name": "Trace: 3-12",
+    "tasks": [
+      "0",
+      "12",
+      "13",
+      "3"
+    ],
+    "probability": 0.118315,
+    "conditional_edges": [
+      [
+        "0",
+        "3"
+      ],
+      [
+        "3",
+        "12"
+      ]
+    ]
+  },
+  {
+    "name": "Trace: 3-10",
+    "tasks": [
+      "0",
+      "10",
+      "13",
+      "3"
+    ],
+    "probability": 0.217246,
+    "conditional_edges": [
+      [
+        "0",
+        "3"
+      ],
+      [
+        "3",
+        "10"
+      ]
+    ]
+  },
+  {
+    "name": "Trace: 3-11",
+    "tasks": [
+      "0",
+      "11",
+      "13",
+      "3"
+    ],
+    "probability": 0.169742,
+    "conditional_edges": [
+      [
+        "0",
+        "3"
+      ],
+      [
+        "3",
+        "11"
+      ]
+    ]
+  }
+]

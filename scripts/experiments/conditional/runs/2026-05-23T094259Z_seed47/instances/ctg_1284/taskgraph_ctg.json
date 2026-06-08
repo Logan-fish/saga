@@ -1,0 +1,62 @@
+{
+  "tasks": [
+    {
+      "name": "2",
+      "cost": 0.96664098375024
+    },
+    {
+      "name": "3",
+      "cost": 0.9756565766962404
+    },
+    {
+      "name": "4",
+      "cost": 0.6992369267775204
+    },
+    {
+      "name": "1",
+      "cost": 0.9173729546093169
+    },
+    {
+      "name": "0",
+      "cost": 0.8065301215422228
+    }
+  ],
+  "dependencies": [
+    {
+      "source": "3",
+      "target": "4",
+      "size": 0.8543848586878477,
+      "probability": 1.0
+    },
+    {
+      "source": "1",
+      "target": "4",
+      "size": 0.2830320305971751,
+      "probability": 1.0
+    },
+    {
+      "source": "0",
+      "target": "2",
+      "size": 0.7703958108479153,
+      "probability": 1.0
+    },
+    {
+      "source": "0",
+      "target": "1",
+      "size": 0.59419307853333,
+      "probability": 1.0
+    },
+    {
+      "source": "2",
+      "target": "4",
+      "size": 0.1375512079787961,
+      "probability": 1.0
+    },
+    {
+      "source": "0",
+      "target": "3",
+      "size": 0.7684903674940732,
+      "probability": 1.0
+    }
+  ]
+}

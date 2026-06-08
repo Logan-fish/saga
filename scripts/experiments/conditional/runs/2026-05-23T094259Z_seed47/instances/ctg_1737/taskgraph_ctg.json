@@ -1,0 +1,188 @@
+{
+  "tasks": [
+    {
+      "name": "2",
+      "cost": 0.5267661062595931
+    },
+    {
+      "name": "8",
+      "cost": 0.6803264119790385
+    },
+    {
+      "name": "7",
+      "cost": 0.36603911628923813
+    },
+    {
+      "name": "3",
+      "cost": 0.6041691434715483
+    },
+    {
+      "name": "4",
+      "cost": 0.24556440893585307
+    },
+    {
+      "name": "6",
+      "cost": 0.749546001030542
+    },
+    {
+      "name": "9",
+      "cost": 0.9471686594988397
+    },
+    {
+      "name": "5",
+      "cost": 0.16632804945860258
+    },
+    {
+      "name": "11",
+      "cost": 0.7462809033314861
+    },
+    {
+      "name": "12",
+      "cost": 0.7086068480292925
+    },
+    {
+      "name": "1",
+      "cost": 0.24926523694191174
+    },
+    {
+      "name": "10",
+      "cost": 0.9146546001646603
+    },
+    {
+      "name": "0",
+      "cost": 0.15591932092617347
+    },
+    {
+      "name": "13",
+      "cost": 0.6414765727092565
+    }
+  ],
+  "dependencies": [
+    {
+      "source": "12",
+      "target": "13",
+      "size": 0.6696464216915581,
+      "probability": 1.0
+    },
+    {
+      "source": "3",
+      "target": "12",
+      "size": 0.7255813333052943,
+      "probability": 1.0
+    },
+    {
+      "source": "2",
+      "target": "7",
+      "size": 0.47734159767086326,
+      "probability": 1.0
+    },
+    {
+      "source": "1",
+      "target": "6",
+      "size": 0.4701238231773762,
+      "probability": 1.0
+    },
+    {
+      "source": "11",
+      "target": "13",
+      "size": 0.7409439248654223,
+      "probability": 1.0
+    },
+    {
+      "source": "7",
+      "target": "13",
+      "size": 0.20154374900609281,
+      "probability": 1.0
+    },
+    {
+      "source": "4",
+      "target": "13",
+      "size": 0.32614627439145316,
+      "probability": 1.0
+    },
+    {
+      "source": "8",
+      "target": "13",
+      "size": 0.9901439345644041,
+      "probability": 1.0
+    },
+    {
+      "source": "1",
+      "target": "4",
+      "size": 0.9544731189422624,
+      "probability": 1.0
+    },
+    {
+      "source": "2",
+      "target": "9",
+      "size": 0.6306207406168818,
+      "probability": 1.0
+    },
+    {
+      "source": "10",
+      "target": "13",
+      "size": 0.347557420319652,
+      "probability": 1.0
+    },
+    {
+      "source": "3",
+      "target": "10",
+      "size": 0.779711518169981,
+      "probability": 1.0
+    },
+    {
+      "source": "9",
+      "target": "13",
+      "size": 0.634880777958485,
+      "probability": 1.0
+    },
+    {
+      "source": "1",
+      "target": "5",
+      "size": 0.34491076298183443,
+      "probability": 1.0
+    },
+    {
+      "source": "6",
+      "target": "13",
+      "size": 0.5396293681178602,
+      "probability": 1.0
+    },
+    {
+      "source": "0",
+      "target": "2",
+      "size": 0.31552258813905243,
+      "probability": 1.0
+    },
+    {
+      "source": "0",
+      "target": "1",
+      "size": 0.847315476881512,
+      "probability": 1.0
+    },
+    {
+      "source": "2",
+      "target": "8",
+      "size": 0.2920386371272169,
+      "probability": 1.0
+    },
+    {
+      "source": "0",
+      "target": "3",
+      "size": 0.736450142682073,
+      "probability": 1.0
+    },
+    {
+      "source": "5",
+      "target": "13",
+      "size": 0.6334708069993897,
+      "probability": 1.0
+    },
+    {
+      "source": "3",
+      "target": "11",
+      "size": 0.7233265705092776,
+      "probability": 1.0
+    }
+  ]
+}

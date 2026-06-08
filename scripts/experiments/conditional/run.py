@@ -35,6 +35,8 @@ from saga.conditional import (
     schedule_trace_standalone,
 )
 from saga.schedulers import (
+    CCpopScheduler,
+    CheftScheduler,
     CpopScheduler,
     HeftScheduler,
     ETFScheduler,
@@ -60,12 +62,13 @@ from saga.utils.random_graphs import get_random_conditional_branching_dag
 
 HEURISTICS: Dict[str, Scheduler] = {
     "HEFT": HeftScheduler(),
+    "CHEFT": CheftScheduler(),
     "CPOP": CpopScheduler(),
-    "MinMin": MinMinScheduler(),
-    "MaxMin": MaxMinScheduler(),
-    "Sufferage": SufferageScheduler(),
-    "ETF": ETFScheduler(),
-    
+    "CCPOP": CCpopScheduler(),
+    #"MinMin": MinMinScheduler(),
+    #"MaxMin": MaxMinScheduler(),
+    #"Sufferage": SufferageScheduler(),
+    #"ETF": ETFScheduler(),
     #"MCT": MCTScheduler(),
     #"MET": METScheduler(),
     #"OLB": OLBScheduler(),
@@ -77,24 +80,37 @@ HEURISTICS: Dict[str, Scheduler] = {
 }
 
 NETWORKS: Dict[str, Network] = {
-    #"3node_hetero": Network.create(
-    #    nodes=[("n0", 1.0), ("n1", 1.5), ("n2", 2.0)],
-    #    edges=[("n0", "n1", 1.0), ("n0", "n2", 1.0), ("n1", "n2", 1.0)],
-    #),
     "2node_homo": Network.create(
         nodes=[("n0", 1.0), ("n1", 1.0)],
         edges=[("n0", "n1", 1.0)],
-     ),
+    ),
+    "3node_hetero": Network.create(
+       nodes=[("n0", 1.0), ("n1", 1.5), ("n2", 2.0)],
+        edges=[("n0", "n1", 1.0), ("n0", "n2", 1.0), ("n1", "n2", 1.0)],
+    ),
+    "4node_mixed": Network.create(
+        nodes=[("n0", 1.0), ("n1", 1.0), ("n2", 2.0), ("n3", 2.0)],
+        edges=[("n0", "n1", 1.0), ("n0", "n2", 0.5), ("n0", "n3", 0.5),
+               ("n1", "n2", 0.5), ("n1", "n3", 0.5), ("n2", "n3", 2.0)],
+    ),
 }
 
 CTG_CONFIGS: List[dict] = [
-    #{"levels": 5, "branching_factor": 2, "conditional_parent_probability": 0.50},
-    #{"levels": 3, "branching_factor": 2, "conditional_parent_probability": 0.9},
+    {"levels": 3, "branching_factor": 2, "conditional_parent_probability": 0.9},
+    {"levels": 2, "branching_factor": 2, "conditional_parent_probability": 0.3},
     {"levels": 2, "branching_factor": 2, "conditional_parent_probability": 0.5},
+    {"levels": 2, "branching_factor": 2, "conditional_parent_probability": 0.9},
+    {"levels": 2, "branching_factor": 3, "conditional_parent_probability": 0.5},
+    {"levels": 3, "branching_factor": 2, "conditional_parent_probability": 0.3},
+    {"levels": 3, "branching_factor": 2, "conditional_parent_probability": 0.5},
+    {"levels": 3, "branching_factor": 3, "conditional_parent_probability": 0.5},
+    {"levels": 4, "branching_factor": 2, "conditional_parent_probability": 0.5},
+    {"levels": 4, "branching_factor": 2, "conditional_parent_probability": 0.9},
 ]
 
 SEED = 47
-NUM_REPEATS = 1
+NUM_REPEATS = 200  # Test run (set to 30 for full experiment)
+GENERATE_PDFS = False  # Set True to generate plot PDFs (can replay later with replay_plots)
 
 
 # Helpers ---------------------------------------------------------------------------
@@ -360,17 +376,18 @@ def replay_plots(run_dir: Path) -> None:
                         trace_info["tasks"], ctg, network, scheduler
                     )
 
-                generate_plots(
-                    run_dir,
-                    tag,
-                    ctg,
-                    schedule,
-                    meg,
-                    traces_detailed,
-                    trace_schedules,
-                    standalone_schedules,
-                    ctg_makespan,
-                )
+                if GENERATE_PDFS:
+                    generate_plots(
+                        run_dir,
+                        tag,
+                        ctg,
+                        schedule,
+                        meg,
+                        traces_detailed,
+                        trace_schedules,
+                        standalone_schedules,
+                        ctg_makespan,
+                    )
                 print(f"[replay] {tag} plots regenerated")
 
 
@@ -409,17 +426,18 @@ def run() -> None:
                         trace_info["tasks"], ctg, network, scheduler
                     )
 
-                generate_plots(
-                    run_root,
-                    tag,
-                    ctg,
-                    schedule,
-                    meg,
-                    traces_detailed,
-                    trace_schedules,
-                    standalone_schedules,
-                    ctg_makespan,
-                )
+                if GENERATE_PDFS:
+                    generate_plots(
+                        run_root,
+                        tag,
+                        ctg,
+                        schedule,
+                        meg,
+                        traces_detailed,
+                        trace_schedules,
+                        standalone_schedules,
+                        ctg_makespan,
+                    )
 
                 for trace_info in traces_detailed:
                     trace_name = trace_info["name"]

@@ -1,0 +1,68 @@
+{
+  "run_id": "2026-05-23T094259Z_seed47",
+  "seed": 47,
+  "num_repeats": 200,
+  "heuristics": [
+    "HEFT",
+    "CHEFT",
+    "CPOP",
+    "CCPOP"
+  ],
+  "networks": [
+    "2node_homo",
+    "3node_hetero",
+    "4node_mixed"
+  ],
+  "ctg_configs": [
+    {
+      "levels": 3,
+      "branching_factor": 2,
+      "conditional_parent_probability": 0.9
+    },
+    {
+      "levels": 2,
+      "branching_factor": 2,
+      "conditional_parent_probability": 0.3
+    },
+    {
+      "levels": 2,
+      "branching_factor": 2,
+      "conditional_parent_probability": 0.5
+    },
+    {
+      "levels": 2,
+      "branching_factor": 2,
+      "conditional_parent_probability": 0.9
+    },
+    {
+      "levels": 2,
+      "branching_factor": 3,
+      "conditional_parent_probability": 0.5
+    },
+    {
+      "levels": 3,
+      "branching_factor": 2,
+      "conditional_parent_probability": 0.3
+    },
+    {
+      "levels": 3,
+      "branching_factor": 2,
+      "conditional_parent_probability": 0.5
+    },
+    {
+      "levels": 3,
+      "branching_factor": 3,
+      "conditional_parent_probability": 0.5
+    },
+    {
+      "levels": 4,
+      "branching_factor": 2,
+      "conditional_parent_probability": 0.5
+    },
+    {
+      "levels": 4,
+      "branching_factor": 2,
+      "conditional_parent_probability": 0.9
+    }
+  ]
+}
