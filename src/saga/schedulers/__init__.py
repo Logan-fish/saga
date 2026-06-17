@@ -1,3 +1,5 @@
+from .AltCpop import AltCpopScheduler
+from .AltHeft import AltHeftScheduler
 from .bil import BILScheduler
 from .brute_force import BruteForceScheduler
 from .cpop import CpopScheduler
@@ -20,9 +22,12 @@ from .mst import MSTScheduler
 from .olb import OLBScheduler
 from .smt import SMTScheduler
 from .sufferage import SufferageScheduler
+from .SimpleAlg import SimpleAlgScheduler
 from .wba import WBAScheduler
 
 __all__ = [
+    "AltCpopScheduler",
+    "AltHeftScheduler",
     "BILScheduler",
     "BruteForceScheduler",
     "CpopScheduler",
@@ -45,5 +50,6 @@ __all__ = [
     "OLBScheduler",
     "SMTScheduler",
     "SufferageScheduler",
+    "SimpleAlgScheduler",
     "WBAScheduler",
 ]

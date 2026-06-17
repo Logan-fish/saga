@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 import logging
+import random
 from typing import Dict, FrozenSet, Generator, Iterable, List, Optional, Set, Tuple
 from pydantic import BaseModel, PrivateAttr, Field
 from functools import cached_property
@@ -424,6 +425,21 @@ class TaskGraph(BaseModel):
         name_to_task = {task.name: task for task in self.tasks}
         for sort in dag.all_topological_sorts(self.graph):
             yield [name_to_task[name] for name in sort]
+
+    def sample_topological_sort(self) -> List[TaskGraphNode]:
+        # TODO: This does not uniformly randomly sample topological sorts -- need to fix eventually
+        ready = {task.name for task in self.tasks if self.in_degree(task.name) == 0}
+        order = []
+        while ready:
+            next_task = random.sample(list(ready), k=1)[0]
+            ready.remove(next_task)
+            order.append(next_task)
+            for dependency in self.out_edges(next_task):
+                parents = {edge.source for edge in self.in_edges(dependency.target)}
+                if parents.issubset(order):
+                    ready.add(dependency.target)
+        assert len(order) == len(self.tasks)
+        return [self.get_task(task) for task in order]
 
     def in_degree(self, task: str | TaskGraphNode) -> int:
         """Get the in-degree of a task.

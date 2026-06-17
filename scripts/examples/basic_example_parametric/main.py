@@ -1,12 +1,14 @@
 import logging
 import pathlib
+import pandas as pd
 from functools import lru_cache
 from typing import Tuple
 
 import networkx as nx
 
 from saga import Network, Schedule, TaskGraph
-from saga.schedulers import HeftScheduler
+from saga.utils.random_graphs import get_branching_dag, get_network
+from saga.schedulers import HeftScheduler, CpopScheduler, AltHeftScheduler, AltCpopScheduler
 from saga.schedulers.parametric import ParametricScheduler
 from saga.schedulers.parametric.components import (
     GreedyInsert,
@@ -22,55 +24,22 @@ savedir = thisdir / "outputs"
 savedir.mkdir(exist_ok=True)
 
 
-@lru_cache(maxsize=None)
-def get_instance() -> Tuple[Network, TaskGraph]:
-    network = nx.Graph()
-    network.add_node("v_1", weight=1)
-    network.add_node("v_2", weight=2)
-    network.add_node("v_3", weight=2)
-    network.add_edge("v_1", "v_2", weight=2)
-    network.add_edge("v_1", "v_3", weight=2)
-    network.add_edge("v_2", "v_3", weight=1)
-
-    task_graph = nx.DiGraph()
-    task_graph.add_node("t_1", weight=1)
-    task_graph.add_node("t_2", weight=3)
-    task_graph.add_node("t_3", weight=2)
-    task_graph.add_node("t_4", weight=1)
-
-    task_graph.add_edge("t_1", "t_2", weight=1)
-    task_graph.add_edge("t_1", "t_3", weight=1)
-    task_graph.add_edge("t_2", "t_4", weight=5)
-    task_graph.add_edge("t_3", "t_4", weight=5)
-
-    return Network.from_nx(network), TaskGraph.from_nx(task_graph)
-
-
-def draw_instance(network: Network, task_graph: TaskGraph):
-    logging.basicConfig(level=logging.INFO)
-    ax = draw_task_graph(task_graph.graph, use_latex=False)
-    fig = ax.get_figure()
-    try:
-        fig.savefig(str(savedir / "task_graph.png"))  # type: ignore
-    except Exception as e:
-        logging.error(f"Failed to save task graph figure: {e}")
-
-    ax = draw_network(network.graph, draw_colors=False, use_latex=False)
-    fig = ax.get_figure()
-    if fig is not None:
-        fig.savefig(str(savedir / "network.png"))  # type: ignore
-
-
-def draw_schedule(schedule: Schedule, name: str, xmax: float | None = None):
-    ax = draw_gantt(schedule.mapping, use_latex=False, xmax=xmax)
-    fig = ax.get_figure()
-    if fig is not None:
-        fig.savefig(str(savedir / f"{name}.png"))  # type: ignore
+def get_instance(branching: int) -> Tuple[Network, TaskGraph]:
+    network = get_network()
+    task_graph = get_branching_dag(branching_factor=branching)
+    return network, task_graph
 
 
 def heft_schedule():
     network, task_graph = get_instance()
     scheduler = HeftScheduler()
+    schedule = scheduler.schedule(network, task_graph)
+    return schedule
+
+
+def cpop_schedule():
+    network, task_graph = get_instance()
+    scheduler = CpopScheduler()
     schedule = scheduler.schedule(network, task_graph)
     return schedule
 
@@ -87,23 +56,57 @@ def parametric_schedule():
     return schedule
 
 
-def main():
+def altheft_schedule():
     network, task_graph = get_instance()
-    draw_instance(network, task_graph)
+    scheduler = AltHeftScheduler()
+    schedule = scheduler.schedule(network, task_graph)
+    return schedule
 
-    heft_sched = heft_schedule()
-    draw_schedule(heft_sched, "heft_gantt")
-    parametric_sched = parametric_schedule()
-    draw_schedule(parametric_sched, "parametric_gantt")
 
-    max_makespan = max(sched.makespan for sched in [heft_sched, parametric_sched])
-    draw_schedule(heft_sched, "heft_gantt_scaled", xmax=max_makespan)
-    draw_schedule(parametric_sched, "parametric_gantt_scaled", xmax=max_makespan)
+def altheft_all_orders():
+    network, task_graph = get_instance()
+    scheduler = AltHeftScheduler()
+    return scheduler.schedule_sampled_topological_orders(network, task_graph)
 
-    print(
-        f"Makepsans Matched: {heft_sched.makespan} == {parametric_sched.makespan} : {heft_sched.makespan == parametric_sched.makespan}"
-    )
 
+def altcpop_schedule():
+    network, task_graph = get_instance()
+    scheduler = AltCpopScheduler()
+    schedule = scheduler.schedule(network, task_graph)
+    return schedule
+
+
+def altcpop_all_orders():
+    network, task_graph = get_instance()
+    scheduler = AltCpopScheduler()
+    return scheduler.schedule_sampled_topological_orders(network, task_graph)
+
+
+def main():
+    numsamples = 100
+    branchingfactors = [2, 3]
+    altheftscheduler = AltHeftScheduler()
+    heftscheduler = HeftScheduler()
+    
+
+    results = []
+    for branchingfactor in branchingfactors:
+        for sample in range(numsamples):
+            network, taskGraph = get_instance(branchingfactor)
+            topo_log = altheftscheduler.schedule_sampled_topological_orders(network, taskGraph)
+            
+            for _, sched in topo_log:
+                results.append([branchingfactor, sample, "topologicalHEFT", sched.makespan])
+            #TODO: schedule for all topoloical sorts (HEFT)
+            #TODO: get makespan and save to results
+
+            # TODO: schedule with normal heft and get makespan
+            results.append([branchingfactor, sample, "normalHEFT", heftscheduler.schedule(network, taskGraph).makespan])
+
+    # TODO: save results as a CSV
+    df = pd.DataFrame(results, columns=["branchingfactor", "sample", "strategy", "makespan"])
+    output_path = savedir / "output.csv"
+    df.to_csv(output_path, index=False)
 
 if __name__ == "__main__":
     main()

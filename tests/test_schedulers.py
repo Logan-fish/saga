@@ -4,10 +4,10 @@ import traceback
 
 from saga import Network, Scheduler, TaskGraph
 from saga.schedulers import (
-    BruteForceScheduler, CpopScheduler, DuplexScheduler, ETFScheduler,
+    AltCpopScheduler, AltHeftScheduler, BruteForceScheduler, CpopScheduler, DuplexScheduler, ETFScheduler,
     FastestNodeScheduler, FCPScheduler, HeftScheduler, MaxMinScheduler,
     METScheduler, MinMinScheduler, SMTScheduler, WBAScheduler, HybridScheduler,
-    BILScheduler, FLBScheduler, GDLScheduler
+    BILScheduler, FLBScheduler, GDLScheduler, SimpleAlgScheduler
 )
 from saga.schedulers.parametric.components import schedulers as parametric_schedulers
 from saga.utils.random_graphs import (
@@ -38,6 +38,8 @@ def run_test(scheduler: Scheduler,
 
 # Parametrize the schedulers
 schedulers = [
+    AltHeftScheduler(),
+    AltCpopScheduler(),
     HeftScheduler(),
     CpopScheduler(),
     FastestNodeScheduler(),
@@ -54,6 +56,7 @@ schedulers = [
     BILScheduler(),
     FLBScheduler(),
     GDLScheduler(),
+    SimpleAlgScheduler(),
     *parametric_schedulers.values(),
 ]
 
