@@ -141,7 +141,7 @@ class AltHeftScheduler(Scheduler):
         network: Network,
         task_graph: TaskGraph,
         min_start_time: float = 0.0,
-        num_samples: int = 100
+        num_samples: int = 50
     ) -> List[tuple[List[str], Schedule]]:
         """Schedule the task graph for every valid topological order.
 

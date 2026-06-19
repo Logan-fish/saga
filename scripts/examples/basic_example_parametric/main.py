@@ -2,6 +2,7 @@ import logging
 import pathlib
 import pandas as pd
 from functools import lru_cache
+import plotly.express as px
 from typing import Tuple
 
 import networkx as nx
@@ -85,6 +86,8 @@ def altcpop_all_orders():
 def main():
     numsamples = 100
     branchingfactors = [2, 3]
+    altcpopscheduler = AltCpopScheduler()
+    cpopscheduler = CpopScheduler()
     altheftscheduler = AltHeftScheduler()
     heftscheduler = HeftScheduler()
     
@@ -93,20 +96,24 @@ def main():
     for branchingfactor in branchingfactors:
         for sample in range(numsamples):
             network, taskGraph = get_instance(branchingfactor)
-            topo_log = altheftscheduler.schedule_sampled_topological_orders(network, taskGraph)
+            heft_topo_log = altheftscheduler.schedule_sampled_topological_orders(network, taskGraph)
+            cpop_topo_log = altcpopscheduler.schedule_sampled_topological_orders(network, taskGraph)
             
-            for _, sched in topo_log:
+            for _, sched in heft_topo_log:
                 results.append([branchingfactor, sample, "topologicalHEFT", sched.makespan])
-            #TODO: schedule for all topoloical sorts (HEFT)
-            #TODO: get makespan and save to results
-
-            # TODO: schedule with normal heft and get makespan
+            
+            for _, sched in cpop_topo_log:
+                results.append([branchingfactor, sample, "topologicalCPOP", sched.makespan])
+            
             results.append([branchingfactor, sample, "normalHEFT", heftscheduler.schedule(network, taskGraph).makespan])
+            results.append([branchingfactor, sample, "normalCPOP", cpopscheduler.schedule(network, taskGraph).makespan])
 
-    # TODO: save results as a CSV
     df = pd.DataFrame(results, columns=["branchingfactor", "sample", "strategy", "makespan"])
     output_path = savedir / "output.csv"
     df.to_csv(output_path, index=False)
+
+    fig = px.box(df, x="strategy", y="makespan", color="strategy", title="Makespan Distribution by Strategy")
+    fig.show()
 
 if __name__ == "__main__":
     main()
